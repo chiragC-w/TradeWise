@@ -195,6 +195,16 @@ async function main() {
       .locator("input[type=file]")
       .setInputFiles(path.join(root, "examples", "synthetic-chart.json"));
     await p.getByText("Fitted on 10 matured labels.").waitFor();
+    await p.getByRole("button", { name: "Account", exact: true }).click();
+    const smallOverlay = instance.waitForEvent("window");
+    await p.evaluate(() => window.desk.select());
+    const tiny = await smallOverlay;
+    await tiny.locator("p").waitFor();
+    await tiny.mouse.move(40, 40);
+    await tiny.mouse.down();
+    await tiny.mouse.move(48, 48);
+    await tiny.mouse.up();
+    await p.getByRole("alert").filter({ hasText: "24 by 24" }).waitFor();
     await p.getByRole("button", { name: "Select screen chart" }).click();
     const overlay = await instance
       .waitForEvent("window", {

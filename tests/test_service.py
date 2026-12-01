@@ -84,3 +84,12 @@ def test_replay_preserves_computed_historical_signal(tmp_path, monkeypatch):
         ["decision"]["signal"] for i in range(40)
     }
     assert {"BUY CALL", "NO TRADE"} <= signals
+
+
+def test_invalid_binding_cannot_authorize_replay(tmp_path, monkeypatch):
+    monkeypatch.setenv("TRADEWISE_DATA_DIR", str(tmp_path))
+    h = client.post("/api/example", headers=auth).json()
+    args = {"id": h["id"], "start": 0, "end": 60, "cursor": 24}
+    for screen in ({}, {"symbol": h["contract"]["symbol"], "venue": "NSE",
+                        "first": False, "last": 79, "minutes": 3}):
+        assert client.post("/api/replay", headers=auth, json=args | {"screen": screen}).status_code == 422

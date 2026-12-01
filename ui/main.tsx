@@ -267,6 +267,7 @@ function Studio() {
       setPlay(false);
       setBusy(false);
       setReport(null);
+      setErr("");
       setCrop(c);
       setCandidate(null);
       setSymbol("");
@@ -400,7 +401,7 @@ function Studio() {
   }
   const shown =
     replay?.bars.at(-1)?.time === h?.times[a + cursor] ? replay : null;
-  const d = shown?.decision;
+  const d = loading ? undefined : shown?.decision;
   const matched =
     candidate &&
     binding &&
@@ -464,7 +465,7 @@ function Studio() {
             <button
               className="dark"
               disabled={busy}
-              onClick={() => window.desk.select()}
+              onClick={() => window.desk.select().catch(error)}
             >
               ⌖ &nbsp;Select screen chart
             </button>
@@ -602,12 +603,12 @@ function Studio() {
                 </section>
                 <aside className="card decision">
                   <div className="eyebrow">HISTORICAL PAPER SIGNAL</div>
-                  <div
+                  <div role="status"
                     className={
                       "verdict " + (d?.signal.startsWith("BUY") ? "go" : "")
                     }
                   >
-                    {loading ? "Analysing chart..." : (d?.signal ?? "Analysis unavailable")}
+                    {loading ? "Analysing chart..." : (d && !d.analysis_unavailable ? d.signal : "Analysis unavailable")}
                   </div>
                   <p className="reason">{d?.reason}</p>
                   <small>Exploratory replay only. No independently verified positive net edge. Informational, not financial advice.</small>

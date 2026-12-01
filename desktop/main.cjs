@@ -242,7 +242,7 @@ async function launch() {
       url === "https://www.tradingview.com/" &&
       win.webContents.getURL() === origin + "/"
     ) {
-      void shell.openExternal("https://www.tradingview.com/").catch(() => {});
+      void shell.openExternal("https://www.tradingview.com/").catch(() => dialog.showErrorBox("Could not open TradingView", "Open TradingView in your browser and select the chart again."));
     }
     return { action: "deny" };
   });

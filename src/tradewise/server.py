@@ -121,10 +121,11 @@ def selection(args):
         raise ValueError("Choose a valid first and last completed candle")
     spec = data.spec
     binding = args.get("screen")
-    if binding:
+    if binding is not None:
         c = spec["contract"]
         if (
-            binding["symbol"].strip().casefold() != c["symbol"].strip().casefold()
+            any(type(binding[k]) is not int for k in ("first", "last", "minutes"))
+            or binding["symbol"].strip().casefold() != c["symbol"].strip().casefold()
             or binding["venue"] != c["venue"]
             or binding["minutes"] != data.minutes
             or not 0 <= binding["first"] <= a <= b <= binding["last"] < len(data.bars)
