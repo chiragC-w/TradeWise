@@ -267,7 +267,20 @@ async function main() {
       await p.getByRole("button", { name: "Use matched chart" }).isDisabled(),
     );
     await p.getByLabel("Symbol on screen").fill("EXAMPLE INDEX");
+    // Fail one replay at the service boundary, then retry against real FastAPI.
+    await instance.evaluate(() => {
+      const original = globalThis.fetch;
+      globalThis.fetch = async (...args) => {
+        if (!String(args[0]).endsWith("/api/replay")) return original(...args);
+        globalThis.fetch = original;
+        await new Promise(resolve => setTimeout(resolve, 750));
+        return Response.json({detail: "Replay service temporarily unavailable"}, {status: 503});
+      };
+    });
     await p.getByRole("button", { name: "Use matched chart" }).click();
+    await p.getByText("Analysing chart...", {exact: true}).waitFor();
+    await p.getByRole("alert").filter({hasText: "Replay service temporarily unavailable"}).waitFor();
+    await p.getByRole("button", { name: "Retry analysis" }).click();
     await p.getByText("Fitted on 10 matured labels.").waitFor();
     await p.screenshot({ path: path.join(temp, "replay.png") });
     assert.deepEqual(rendererErrors, []);
