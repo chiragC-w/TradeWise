@@ -1,21 +1,24 @@
 :root {
   font-family: Inter, "Segoe UI", sans-serif;
-  color: #20372d;
-  background: #f4f6f1;
+  color: #192835;
+  background: #f1f3f5;
   font-synthesis: none;
-  --pine: #193e30;
-  --line: #dbe2d8;
-  --muted: #596d61;
+  font-variant-numeric: tabular-nums;
+  --accent: #126875;
+  --navy: #1c3446;
+  --line: #cfd7dd;
+  --muted: #4e606d;
 }
 * {
   box-sizing: border-box;
 }
 body {
+  margin: 0;
   min-width: 700px;
 }
 header {
   height: 61px;
-  background: var(--pine);
+  background: var(--navy);
   color: white;
   display: flex;
   align-items: center;
@@ -35,20 +38,20 @@ header {
   height: 30px;
   display: grid;
   place-items: center;
-  background: #bedf9e;
-  border-radius: 8px;
-  color: #1b462c;
+  background: #c4dfdf;
+  border-radius: 4px;
+  color: #124955;
   font: bold 32px Georgia;
   line-height: 0.7;
 }
 .headerline {
   height: 19px;
   width: 1px;
-  background: #567262;
+  background: #577080;
 }
 .subbrand,
 .local {
-  color: #dfebe1;
+  color: #dce5eb;
   font-size: 13px;
 }
 .local {
@@ -61,12 +64,12 @@ header {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: #a2d794;
+  background: #86c7b5;
 }
 main {
   max-width: 1600px;
   margin: auto;
-  padding: 34px 4vw 50px;
+  padding: 28px 3vw 44px;
 }
 .top,
 .sectionhead,
@@ -83,7 +86,7 @@ main {
   font-size: 10px;
   font-weight: 750;
   letter-spacing: 1.6px;
-  color: #53715d;
+  color: #526674;
 }
 .top h1 {
   font-size: clamp(34px, 3.4vw, 53px);
@@ -117,10 +120,10 @@ input {
 button,
 select,
 input:not([type="range"]) {
-  border: 1px solid #cdd8cd;
-  border-radius: 7px;
+  border: 1px solid #aab8c2;
+  border-radius: 4px;
   background: #fff;
-  color: var(--pine);
+  color: var(--navy);
   padding: 9px 12px;
 }
 .actions button,
@@ -131,29 +134,34 @@ button {
 }
 button:hover:not(:disabled),
 select:hover {
-  border-color: #769783;
-  background: #f1f5ee;
+  border-color: #697f90;
+  background: #eef3f5;
 }
 button:focus-visible,
 select:focus-visible,
 input:focus-visible,
+textarea:focus-visible,
+a:focus-visible,
 summary:focus-visible {
-  outline: 3px solid #558c68;
+  outline: 3px solid #007185;
   outline-offset: 2px;
 }
 button:disabled {
-  opacity: 0.45;
+  opacity: 1;
+  background: #edf0f2;
+  color: #596974;
+  border-color: var(--line);
   cursor: default;
 }
 .dark,
 .primary {
-  background: var(--pine);
+  background: var(--navy);
   color: #fff;
-  border-color: var(--pine);
+  border-color: var(--navy);
 }
 .dark:hover:not(:disabled),
 .primary:hover:not(:disabled) {
-  background: #285d43;
+  background: #294b61;
 }
 .primary {
   width: 100%;
@@ -179,8 +187,8 @@ button:disabled {
 .tag,
 .paperlabel {
   border-radius: 5px;
-  background: #edf3e9;
-  color: #476446;
+  background: #e8eff2;
+  color: #374f5d;
   padding: 5px 9px;
   font-size: 11px;
   font-weight: 650;
@@ -199,7 +207,7 @@ button:disabled {
 }
 .card {
   border: 1px solid var(--line);
-  border-radius: 13px;
+  border-radius: 5px;
   background: #fff;
 }
 .chartcard,
@@ -216,8 +224,9 @@ button:disabled {
 }
 .sectionhead h2,
 h2 {
-  font-size: 24px;
-  letter-spacing: -0.8px;
+  font-size: 21px;
+  font-weight: 650;
+  letter-spacing: -0.45px;
   line-height: 1.2;
   margin: 6px 0;
 }
@@ -233,13 +242,13 @@ small,
   gap: 13px;
   flex-wrap: wrap;
   font-size: 11px;
-  color: #657669;
+  color: #506373;
   margin-top: 18px;
   min-height: 16px;
 }
 .ohlc b {
   font-weight: 600;
-  color: #40584a;
+  color: #2c4050;
 }
 .candleChart {
   width: 100%;
@@ -260,7 +269,7 @@ small,
 }
 .transport input {
   width: 100%;
-  accent-color: #377b4a;
+  accent-color: #126875;
   margin: 15px 0;
 }
 .controls button {
@@ -277,7 +286,7 @@ small,
   margin: 13px 0 0;
 }
 .go {
-  color: #227344;
+  color: #14634f;
 }
 .reason {
   margin: 5px 0 10px;
@@ -307,8 +316,8 @@ dd {
 .forecast {
   margin-top: auto;
   padding: 13px 15px;
-  background: #f3f6ef;
-  border-radius: 8px;
+  background: #edf4f4;
+  border-radius: 4px;
 }
 .forecast strong,
 .forecast span,
@@ -344,7 +353,7 @@ h3 {
   display: flex;
   flex-wrap: wrap;
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: 4px;
   overflow: hidden;
 }
 .metrics div {
@@ -382,7 +391,7 @@ th:first-child:not(.candleChart th) {
 }
 th:not(.candleChart th) {
   font-size: 12px;
-  background: #f3f6f0;
+  background: #eaf0f3;
   color: var(--muted);
 }
 .scroll {
@@ -391,8 +400,8 @@ th:not(.candleChart th) {
 .notice,
 .warn {
   padding: 10px 14px;
-  border-radius: 7px;
-  background: #eff4ea;
+  border-radius: 4px;
+  background: #eaf2f4;
 }
 .warn {
   background: #fff1dc;
@@ -408,12 +417,12 @@ dialog {
   width: 590px;
   max-height: 87vh;
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: 6px;
   padding: 25px;
-  box-shadow: 0 16px 60px #10241933;
+  border-top: 3px solid var(--navy);
 }
 dialog::backdrop {
-  background: #0b201a65;
+  background: #14233180;
 }
 dialog .sectionhead {
   align-items: center;
@@ -421,7 +430,7 @@ dialog .sectionhead {
 dialog dl {
   grid-template-columns: 1fr 1.3fr;
   padding: 12px;
-  background: #f6f8f3;
+  background: #f2f5f7;
 }
 dialog .crop {
   display: block;
@@ -493,7 +502,7 @@ dialog .crop {
   align-items: center;
   gap: 0.35rem;
   padding: 12px 3vw;
-  background: #143629;
+  background: #172c3b;
   color: white;
   flex-wrap: wrap;
 }
@@ -504,13 +513,13 @@ dialog .crop {
 }
 .workspaceNav button {
   background: transparent;
-  color: #e4efe8;
+  color: #dce5ea;
   border: 1px solid transparent;
 }
 .workspaceNav button[aria-current] {
-  background: #335846;
+  background: #304c5e;
   color: white;
-  border-color: #57715e;
+  border-color: #718491;
 }
 .workspaceNav .stop {
   margin-left: auto;
@@ -530,7 +539,7 @@ dialog .crop {
   gap: 18px;
 }
 .wsCard {
-  padding: 24px;
+  padding: 20px 22px;
   margin-bottom: 18px;
   min-width: 0;
 }
@@ -556,9 +565,9 @@ dialog .crop {
   width: 100%;
   padding: 9px;
   margin: 0.35rem 0;
-  border: 1px solid #b8c9bd;
+  border: 1px solid #aab8c2;
   border-radius: 6px;
-  color: #16392b;
+  color: #192835;
   background: white;
 }
 .wsCard textarea {
@@ -572,13 +581,13 @@ dialog .crop {
   display: block;
   font-size: 13px;
   font-weight: 400;
-  color: #50675a;
+  color: #4e606d;
   line-height: 1.55;
   margin: 0.6rem 0;
 }
 .wsCard summary {
   cursor: pointer;
-  color: #315f41;
+  color: #175b69;
   font-weight: 600;
 }
 .wsCard button {
@@ -603,7 +612,7 @@ dialog .crop {
   overflow: auto;
 }
 .tickerlist button[aria-pressed="true"] {
-  outline: 2px solid #467653;
+  outline: 2px solid #176575;
 }
 .wsAlert {
   margin: 0;
@@ -617,33 +626,33 @@ dialog .crop {
   }
 }
 
-.monitorBar {display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:8px 4vw;background:#e3efdc;color:#214d36}
+.monitorBar {display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:8px 4vw;background:#e2efee;color:#204d50}
 .monitorCard .wsAlert {padding:12px 16px;border-radius:6px}
 .monitorCard .wsAlert p,.monitorCard .notice p {margin:.4rem 0 0}
 
 .deskBrand { display: inline-flex; align-items: center; gap: 10px; }
-.workspaceNav { position: sticky; top: 0; z-index: 4; box-shadow: 0 2px 8px #13362922; }
-.workspaceNav button:hover:not(:disabled) { background: #315442; color: white; }
+.workspaceNav { position: sticky; top: 0; z-index: 4; border-bottom: 1px solid #415567; }
+.workspaceNav button:hover:not(:disabled) { background: #304c5e; color: white; }
 .workspacePanels { width: 100%; align-items: stretch; margin-bottom: 18px; }
 .workspacePanels .wsCard { margin: 0; }
-.workspacePanels .card { min-height: 100%; box-shadow: 0 2px 5px #18342508; }
-.panelGrip { flex: 0 0 18px; display: grid; place-items: center; color: #647d70; }
-.panelGrip span { border: 1px solid #ccd7cd; border-radius: 6px; background: #f4f7f2; line-height: 26px; text-align: center; width: 12px; font-weight: 700; }
-.panelGrip:hover span, .panelGrip:focus-visible span { background: #d8e8d6; border-color: #517661; color: #1a4432; }
+.workspacePanels .card { min-height: 100%;  }
+.panelGrip { flex: 0 0 18px; display: grid; place-items: center; color: #526674; }
+.panelGrip span { border: 1px solid #bdcbd3; border-radius: 6px; background: #edf1f3; line-height: 26px; text-align: center; width: 12px; font-weight: 700; }
+.panelGrip:hover span, .panelGrip:focus-visible span { background: #d8e7ea; border-color: #5c7d88; color: #254951; }
 .chartTools { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; margin-top: 6px; font-size: 11px; }
-.chartTools a { color: #375e4b; }
+.chartTools a { color: #215d70; }
 .chartTools small { font-size: 10px; }
 .chartTools div { margin-left: auto; display: flex; gap: 3px; }
 .chartTools button { padding: 4px 9px; font-size: 12px; }
-.dataGrid { border: 1px solid var(--line); border-radius: 8px; scrollbar-gutter: auto; }
+.dataGrid { border: 1px solid var(--line); border-radius: 4px; scrollbar-gutter: auto; }
 .dataGrid table { border-collapse: separate; border-spacing: 0; }
 .dataGrid th { position: sticky; top: 0; z-index: 1; padding: 0; }
 .dataGrid th button { width: 100%; padding: 9px 10px; border: 0; border-radius: 0; margin: 0; color: inherit; background: transparent; font: inherit; text-align: inherit; white-space: nowrap; }
-.dataGrid th button span { margin-left: 5px; color: #5a7666; }
-.dataGrid th[aria-sort="ascending"], .dataGrid th[aria-sort="descending"] { background: #dcebdd; color: #19492e; }
+.dataGrid th button span { margin-left: 5px; color: #466171; }
+.dataGrid th[aria-sort="ascending"], .dataGrid th[aria-sort="descending"] { background: #d7e7eb; color: #244b59; }
 .dataGrid td { white-space: normal; }
-.dataGrid tbody tr:nth-child(even) { background: #f8faf7; }
-.dataGrid tbody tr:hover { background: #edf4eb; }
+.dataGrid tbody tr:nth-child(even) { background: #f7f9fa; }
+.dataGrid tbody tr:hover { background: #eaf1f4; }
 .gridPager { display: flex; align-items: center; justify-content: flex-end; gap: 8px; font-size: 12px; }
 @media (max-width: 900px) {
   .workspacePanels { display: grid !important; grid-template-columns: minmax(0,1fr); gap: 14px; overflow: visible !important; }
@@ -651,5 +660,23 @@ dialog .crop {
 }
 
 .credentialCard { margin-block: 1rem; }
-.credentialCard form { max-width: 42rem; }
+.credentialCard form { max-width: 60rem; }
 .credentialCard input { display: block; width: 100%; margin-block: .25rem .6rem; }
+
+.credentialFields {
+  display: grid;
+  grid-template-columns: minmax(12rem, 1fr) minmax(16rem, 1.5fr);
+  gap: 0 24px;
+  border-block: 1px solid var(--line);
+  padding-bottom: 8px;
+}
+.credentialCard [role="status"] { color: #304b5b; }
+.credentialCard .primary { width: auto; }
+.credentialCard .primary:not(:disabled) { background: var(--accent); border-color: var(--accent); }
+.credentialCard .primary:hover:not(:disabled) { background: #0c525e; }
+.workspaceNav button[aria-current] { border-bottom: 2px solid #8ac5cb; }
+.workspaceNav button:focus-visible { outline-color: #99e0ec; }
+.metrics div + div { border-left: 1px solid var(--line); }
+@media (max-width: 900px) {
+  .credentialFields { grid-template-columns: 1fr; }
+}

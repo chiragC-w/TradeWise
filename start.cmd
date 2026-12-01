@@ -15,6 +15,9 @@ if errorlevel 1 (
 if not exist "node_modules\electron\dist\electron.exe" (
     node node_modules\electron\install.js || goto setup_error
 )
+if not exist "dist\index.html" (
+    call npm.cmd run build || goto setup_error
+)
 call npm.cmd start
 if errorlevel 1 goto setup_error
 exit /b 0

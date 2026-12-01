@@ -53,9 +53,14 @@ export default function DhanCredentials({ initial, disabled, stopped, changed }:
     <p role="status">{working ? "Updating connection settings..." : info ? messages[info.status] : "Reading local settings..."} {info?.client}</p>
     {message && <p role="alert">{message}</p>}
     <form onSubmit={e => { e.preventDefault(); void submit("save"); }}>
+      <div className="credentialFields">
       <label>Dhan User / Client ID<input ref={client} required autoComplete="off" spellCheck={false} /></label>
-      <label>Dhan API Access Token<input ref={input} type={visible ? "text" : "password"} required autoComplete="off" spellCheck={false} /></label>
+      <div>
+      <label>Dhan API Access Token<input aria-describedby="token-lifetime" ref={input} type={visible ? "text" : "password"} required autoComplete="off" spellCheck={false} /></label>
       <button type="button" aria-pressed={visible} onClick={() => setVisible(!visible)}>{visible ? "Hide token" : "Show token"}</button>
+      <small id="token-lifetime">Dhan access tokens expire after 24 hours. Paste a fresh token here at the start of each trading day.</small>
+      </div>
+      </div>
       <p>Use the values from your Dhan API settings. Save &amp; Test saves them in the local .env file and checks your Dhan profile.</p>
       <button className="primary" disabled={disabled || working}>Save &amp; Test</button>{" "}
       <button type="button" disabled={disabled || working || !info?.configured} onClick={() => void submit("test")}>Test connection</button>{" "}

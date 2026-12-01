@@ -47,3 +47,17 @@ No dependencies added. Chart replay accepts TradeWise JSON archives. Source CSVs
 Account reads configuration locally on open. Save & Test writes the settings before checking Dhan, so new credentials remain saved if connectivity fails. The status endpoint returns a configured flag, masked ID and connection status. A separate explicit action tests the saved credentials. Clear empties the settings locally, including when the workspace is stopped. Saved reports and historical account records remain in their existing storage. The requested .env storage is plain text. No dependency was added.
 
 First-time installation on a clean Windows machine, a live Dhan token and interaction with the service-restart dialog remain unverified.
+
+## Launcher and desktop polish
+
+An isolated Windows launcher check used a recording npm.cmd. With dist/index.html missing, the launcher requested a build before start. A failed build took the setup error path and did not request start. With the index present, it skipped the explicit guard. The existing npm start script also builds before launching Electron.
+
+Account displays the 24-hour token renewal caption beside the token field. The shared desktop styles now use ink navigation, paper surfaces, hairline rules, tabular figures and visible keyboard focus. The replay screenshot was visually inspected after the build.
+
+| Command | Result |
+|---|---|
+| `npm.cmd run build` | Passed, 46 modules. Existing Vite ignored-directive warning remains. |
+| `.\.venv\Scripts\ruff check src tests calculate.py` | All checks passed. |
+| `.\.venv\Scripts\python -m pytest -q` | 103 passed in 11.78s. |
+| `npm.cmd run test:desktop` | Passed desktop checks, including keyboard resizing, narrow layout and visible screen capture error. Windows denied native capture in this run. |
+| `npm.cmd run test:monitor-desktop` | Passed the credential and monitor workflows using the fixture broker. |
