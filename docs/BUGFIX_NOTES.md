@@ -5,3 +5,6 @@ desktop/main.cjs:65-78 silently restored the window after a small/invalid rectan
 
 ## Bug 2
 src/tradewise/server.py:157-163 overwrote every positive historical signal from research.decision with NO TRADE after simulation. That protected live advice but also erased the historical signal the replay was intended to show. Preserve the model output as historical only. The market, cost, position and risk gates still apply.
+
+## Portfolio Manager removal
+Removed the worksheet, editable exposure rows, comparison engine, private margin read, inventory and preview endpoints, IPC entries and dedicated tests. Inputs were transient. Shared holdings, positions and encrypted account/history storage remain.

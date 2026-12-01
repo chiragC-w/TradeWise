@@ -53,8 +53,6 @@ async def guard(request: Request, call_next):
                 "catalog",
                 "history-fetch",
                 "history-csv",
-                "risk-preview",
-                "margin-preview",
                 "restrictions",
                 "paid-check",
                 "paid-chart",

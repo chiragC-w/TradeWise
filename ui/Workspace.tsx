@@ -2,7 +2,6 @@ import React, { useEffect, useRef, useState } from "react";
 import { money } from "./types";
 import { Grid, type GridRow as Row } from "./Grid";
 import { WorkspacePanels } from "./WorkspacePanels";
-import RiskRow from "./RiskRow";
 import TradeMonitor from "./TradeMonitor";
 
 const contractKey = (r: Row) =>
@@ -45,23 +44,6 @@ type History = {
     { cases: number; eligible: number; examples: string[] }
   >;
 };
-type Book = {
-  gross_delta_inr: Record<string, Record<string, number>>;
-  greeks: Record<string, Record<string, number>>;
-};
-type Risk = {
-  before: Book;
-  correlations: Row[];
-  alternatives: {
-    structure: string;
-    lots: number;
-    max_loss: number;
-    loss_per_lot: number;
-    max_gain_per_lot: number | null;
-    after: Book;
-  }[];
-  reason: string;
-};
 type Study = {
   regime: string;
   as_of: string;
@@ -77,7 +59,6 @@ const pages = [
   "Account",
   "Trade monitor",
   "Trade history",
-  "Portfolio",
   "Chart replay",
   "Dhan research",
 ] as const;
@@ -93,9 +74,6 @@ const localTime = (s: string) =>
   new Date(s).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" }) + " IST";
 const fillsHeader =
   "id,segment,product,contract,symbol,stock,time,side,units,price,charges,right,expiry,setup,planned_exit,target,day_limit,cooldown_minutes";
-const posHeader = "asset,sector,index,units,spot,delta,gamma,theta,vega";
-const legHeader =
-  "asset,sector,index,venue,right,expiry,strike,spot,bid,ask,delta,gamma,theta,vega,security_id";
 function download(header: string) {
   const url = URL.createObjectURL(
     new Blob([header + "\r\n"], { type: "text/csv" }),
@@ -106,80 +84,6 @@ function download(header: string) {
   el.click();
   setTimeout(() => URL.revokeObjectURL(url), 500);
 }
-function BookView({ book }: { book: Book }) {
-  return (
-    <>
-      <h4>Gross delta exposure in rupees</h4>
-      <Grid
-        formats={{ exposure: rupees }}
-        rows={Object.entries(book.gross_delta_inr).flatMap(([bucket, values]) =>
-          Object.entries(values).map(([name, x]) => ({
-            bucket,
-            name,
-            exposure: x,
-          })),
-        )}
-      />
-      <h4>Total signed Greeks by underlying</h4>
-      <Grid
-        rows={Object.entries(book.greeks).map(([asset, g]) => ({
-          asset,
-          ...g,
-        }))}
-      />
-    </>
-  );
-}
-const riskFields = [
-  [
-    "cash",
-    "Available cash",
-    "Free cash in INR from your latest funds statement. Example 25000.",
-    "Excludes collateral and blocked funds. Higher cash permits more lots.",
-  ],
-  [
-    "budget",
-    "Maximum planned loss",
-    "INR available for this idea after daily and trade limits. Example 500.",
-    "Use the smaller remaining limit. A larger value permits a larger modelled loss.",
-  ],
-  [
-    "cap",
-    "Concentration ceiling",
-    "Maximum gross delta exposure in INR for any underlying, sector or index bucket. Example 50000.",
-    "Use your written portfolio limit. This is exposure to price changes, not premium paid.",
-  ],
-  [
-    "lot",
-    "Units per lot",
-    "Positive whole contract units from the current master. Example 50.",
-    "Use the selected expiry’s lot size. Entering a number of lots understates risk.",
-  ],
-  [
-    "lots",
-    "Requested lots",
-    "Positive whole number of lots to test. Example 2.",
-    "The preview may reduce this to fit your ceilings. Enter lots, not units.",
-  ],
-  [
-    "cost_single",
-    "Long option costs",
-    "Round-trip charges and adverse slippage in INR per lot. Example 60.",
-    "Use your tariff and fill assumptions. The premium spread is already represented by executable quotes.",
-  ],
-  [
-    "cost_spread",
-    "Vertical costs",
-    "Total round-trip charges and slippage in INR for both legs per lot. Example 120.",
-    "Taken from your broker schedule. Using single-leg costs understates loss.",
-  ],
-  [
-    "margin",
-    "Vertical funding",
-    "Total cash requirement in INR per spread lot from a contemporaneous basket margin estimate. Example 8000.",
-    "Include the full requirement for the planned entry method. An expired estimate can overstate capacity.",
-  ],
-];
 function Workspace({ studio }: { studio: React.ReactNode }) {
   const [page, setPage] = useState<Page>("Account"),
     [status, setStatus] = useState<Status>(blank),
@@ -211,13 +115,6 @@ function Workspace({ studio }: { studio: React.ReactNode }) {
       spot: number;
       rows: Row[];
     } | null>(null);
-  const [risk, setRisk] = useState<Risk | null>(null),
-    [values, setValues] = useState<Record<string, string>>({}),
-    [confirmed, confirm] = useState(false);
-  const [positions, setPositions] = useState(""),
-    [legs, setLegs] = useState("");
-  const [returns, setReturns] = useState(""),
-    [provenance, setProvenance] = useState("");
   const [archive, setArchive] = useState<{ title: string } | null>(null);
   const [evidence, setEvidence] = useState<{
     as_of: string;
@@ -316,22 +213,6 @@ function Workspace({ studio }: { studio: React.ReactNode }) {
   }
   const datesOk = Boolean(start && end && start <= end);
   const disabled = busy || status.stopped || !ready;
-  const hasWing = legs.trim().split("\n").length > 2;
-  function validMoney(key: string) {
-    const s = values[key] ?? "";
-    const n = Number(s);
-    return (
-      s.trim() !== "" &&
-      Number.isFinite(n) &&
-      n >= 0 &&
-      n <= 1e15 &&
-      (!["lot", "lots"].includes(key) || (Number.isInteger(n) && n > 0)) &&
-      (key !== "margin" || n > 0)
-    );
-  }
-  const fundingValid = riskFields
-    .filter(([k]) => hasWing || !["cost_spread", "margin"].includes(k))
-    .every(([k]) => validMoney(k));
   async function latch() {
     const stop = !status.stopped;
     if (stop) {
@@ -339,7 +220,6 @@ function Workspace({ studio }: { studio: React.ReactNode }) {
       setPaid(false);
       setStudy(null);
       setChain(null);
-      setRisk(null);
       setEvidence(null);
     }
     try {
@@ -555,7 +435,7 @@ function Workspace({ studio }: { studio: React.ReactNode }) {
       )}
       {status.stopped && (
         <p role="status" className="wsAlert">
-          Workspace stopped. Broker reads, risk previews and replay are paused.
+          Workspace stopped. Broker reads and replay are paused.
         </p>
       )}
       {ready && !status.stopped && (
@@ -744,283 +624,6 @@ function Workspace({ studio }: { studio: React.ReactNode }) {
                         f.examples.join(" · ") || "Insufficient evidence",
                     }))}
                   />
-                </section>
-              )}
-            </>
-          )}
-          {page === "Portfolio" && (
-            <>
-              <h1>Portfolio risk preview</h1>
-              <p>
-                Compare a long option with a same-expiry debit vertical using
-                your inventory and executable quotes.
-              </p>
-              <section className="card wsCard">
-                <h2>Funding and limits</h2>
-                <label>
-                  Contract settlement
-                  <select
-                    value={values.settlement ?? ""}
-                    onChange={(e) => {
-                      setValues({ ...values, settlement: e.target.value });
-                      setRisk(null);
-                    }}
-                  >
-                    <option value="">Choose verified settlement</option>
-                    <option value="cash">Cash settled</option>
-                    <option value="physical">Physical delivery</option>
-                    <option value="unknown">Unverified</option>
-                  </select>
-                  <small>
-                    Required. Use the dated exchange contract specification.
-                    Example cash settled. Physical or unverified delivery gets
-                    zero lots because stock delivery funding and inventory are
-                    unverified.
-                  </small>
-                </label>
-                <div className="wsFields">
-                  {riskFields
-                    .filter(
-                      ([k]) =>
-                        legs.trim().split("\n").length > 2 ||
-                        !["cost_spread", "margin"].includes(k),
-                    )
-                    .map(([key, title, brief, detail]) => (
-                      <label key={key}>
-                        {title}
-                        <input
-                          type="number"
-                          min="0"
-                          step={["lots", "lot"].includes(key) ? "1" : "any"}
-                          value={values[key] ?? ""}
-                          onChange={(e) => {
-                            setValues({ ...values, [key]: e.target.value });
-                            setRisk(null);
-                          }}
-                        />
-                        <small>{brief}</small>
-                        {values[key] !== undefined && !validMoney(key) && (
-                          <small role="alert">
-                            Enter{" "}
-                            {["lot", "lots"].includes(key)
-                              ? "a positive whole number"
-                              : key === "margin"
-                                ? "a positive funding amount"
-                                : "a nonnegative INR amount"}
-                            .
-                          </small>
-                        )}
-                        <details>
-                          <summary>Learn more</summary>
-                          {detail} Required when applicable. No default.
-                        </details>
-                      </label>
-                    ))}
-                </div>
-              </section>
-              <section className="card wsCard">
-                <h2>Inventory and option legs</h2>
-                {status.snapshot && (
-                  <button
-                    disabled={disabled}
-                    onClick={() =>
-                      action(async () => {
-                        const v = await request<{
-                          cash: number | null;
-                          positions: string;
-                          as_of: string;
-                        }>("inventory");
-                        setPositions(v.positions);
-                        setValues((old) => ({
-                          ...old,
-                          cash: v.cash == null ? "" : String(v.cash),
-                        }));
-                        confirm(false);
-                        setRisk(null);
-                        setProvenance(
-                          "Inventory and cash from Dhan at " +
-                            localTime(v.as_of) +
-                            ". Complete the missing underlying, classification, price and Greeks.",
-                        );
-                      })
-                    }
-                  >
-                    Use account quantities and cash
-                  </button>
-                )}
-                {provenance && <p>{provenance}</p>}
-                <RiskRow
-                  isLeg={false}
-                  value={positions}
-                  onAdd={(s) => {
-                    setPositions(s);
-                    confirm(false);
-                    setRisk(null);
-                  }}
-                />
-                <RiskRow
-                  isLeg
-                  value={legs}
-                  onAdd={(s) => {
-                    setLegs(s);
-                    confirm(false);
-                    setRisk(null);
-                  }}
-                />
-                {[
-                  ["Current inventory", positions, setPositions, posHeader],
-                  ["Option legs", legs, setLegs, legHeader],
-                ].map(([title, val, handler, header]) => (
-                  <label key={String(title)}>
-                    {String(title)}
-                    <textarea
-                      rows={4}
-                      value={String(val)}
-                      placeholder={String(header)}
-                      onChange={(e) => {
-                        (handler as (s: string) => void)(e.target.value);
-                        confirm(false);
-                        setRisk(null);
-                      }}
-                    />
-                    <small>
-                      Paste CSV including the displayed headings.{" "}
-                      {title === "Current inventory"
-                        ? "Leave empty only for a flat portfolio."
-                        : "Required. First row is the long leg, optional second row is the short wing."}
-                    </small>
-                  </label>
-                ))}
-                <details>
-                  <summary>Learn more about portfolio inputs</summary>Use signed
-                  units from the account snapshot and consistent,
-                  non-overlapping sector and index buckets. Use per-unit Greeks
-                  from the same snapshot and underlying. Delta is per ₹1, gamma
-                  per ₹1 squared, theta per calendar day and vega per one IV
-                  percentage point. Supply spot and executable bid/ask in INR.
-                  Use CALL or PUT and YYYY-MM-DD expiry. Example units -50 means
-                  short 50 units. A stale quote or omitted holding distorts
-                  every comparison. Fields start empty.
-                </details>
-                <label>
-                  <input
-                    type="checkbox"
-                    checked={confirmed}
-                    onChange={(e) => {
-                      confirm(e.target.checked);
-                      setRisk(null);
-                    }}
-                  />{" "}
-                  I reconciled all open units and funding to my account.
-                </label>
-                <details>
-                  <summary>Daily returns for correlation</summary>
-                  <label>
-                    Daily underlying returns
-                    <textarea
-                      rows={3}
-                      value={returns}
-                      onChange={(e) => {
-                        setReturns(e.target.value);
-                        setRisk(null);
-                      }}
-                      placeholder="date,asset,return_pct"
-                    />
-                  </label>
-                  Optional CSV of close-to-close percentage returns on adjusted
-                  prices. Example 2026-02-02,INFY,1.2. Use the same asset names
-                  as your inventory. At least 20 common sessions with varying
-                  prices are needed. Missing dates stay missing. Correlation
-                  describes co-movement and cannot increase risk capacity.
-                </details>
-                <button
-                  disabled={disabled || !legs.trim() || !values.lot}
-                  onClick={() =>
-                    action(async () => {
-                      const v = await request<{
-                        margin: number;
-                        as_of: string;
-                      }>("margin-preview", { legs, lot: values.lot });
-                      setValues((old) => ({
-                        ...old,
-                        margin: String(v.margin),
-                      }));
-                      setRisk(null);
-                      setProvenance(
-                        "Dhan basket funding estimate " +
-                          inr(v.margin) +
-                          " at " +
-                          localTime(v.as_of),
-                      );
-                    })
-                  }
-                >
-                  Estimate basket margin with Dhan
-                </button>
-                <button
-                  className="primary"
-                  disabled={
-                    disabled ||
-                    !confirmed ||
-                    !legs.trim() ||
-                    !fundingValid ||
-                    !values.settlement
-                  }
-                  onClick={() =>
-                    action(async () =>
-                      setRisk(
-                        await request<Risk>("risk-preview", {
-                          ...values,
-                          margin:
-                            legs.trim().split("\n").length <= 2
-                              ? "0"
-                              : values.margin,
-                          returns,
-                          positions,
-                          legs,
-                          confirmed,
-                        }),
-                      ),
-                    )
-                  }
-                >
-                  Compare portfolio impact
-                </button>
-              </section>
-              {risk && (
-                <section className="card wsCard">
-                  <h2>Underlying correlations</h2>
-                  {risk.correlations.length ? (
-                    <Grid rows={risk.correlations} />
-                  ) : (
-                    <p>At least two distinct underlyings are needed.</p>
-                  )}
-                </section>
-              )}
-              {risk && (
-                <section className="card wsCard">
-                  <h2>Modelled portfolio impact</h2>
-                  <p>{risk.reason}</p>
-                  <details open>
-                    <summary>Before</summary>
-                    <BookView book={risk.before} />
-                  </details>
-                  {risk.alternatives.map((r) => (
-                    <details key={r.structure} open>
-                      <summary>
-                        {r.structure} · {r.lots} lots · maximum planned loss{" "}
-                        {inr(r.max_loss)}
-                      </summary>
-                      <p>
-                        Loss per lot {inr(r.loss_per_lot)} · expiry upside per
-                        lot{" "}
-                        {r.max_gain_per_lot === null
-                          ? "Uncapped"
-                          : inr(r.max_gain_per_lot)}
-                      </p>
-                      <BookView book={r.after} />
-                    </details>
-                  ))}
                 </section>
               )}
             </>
