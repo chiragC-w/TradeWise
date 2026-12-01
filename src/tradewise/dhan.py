@@ -14,6 +14,7 @@ from pathlib import Path
 from dotenv import dotenv_values
 from fastapi import HTTPException
 
+TOKEN_REJECTED = "Dhan rejected the token. Renew it in Dhan, then open Account and select Save & Test."
 IST = timezone(timedelta(hours=5, minutes=30))
 MASTER = "/api-data/api-scrip-master-detailed.csv"
 READS = {"/profile", "/holdings", "/positions", "/fundlimit", "/trades"}
@@ -28,10 +29,13 @@ CALCULATIONS = {
 session_credentials = ContextVar("dhan_credentials", default=None)
 
 
+ENV_PATH = Path(__file__).resolve().parents[2] / ".env"
+
+
 def credentials():
     if session_credentials.get() is not None:
         return session_credentials.get()
-    values = dotenv_values(Path(__file__).resolve().parents[2] / ".env")
+    values = dotenv_values(ENV_PATH, interpolate=False, encoding="utf-8-sig")
     return tuple(
         values.get(k, os.environ.get(k, "")) or "" for k in ("DHAN_CLIENT_ID", "DHAN_ACCESS_TOKEN")
     )
@@ -49,7 +53,7 @@ def exchange(host, method, path, headers, body, limit):
         resp = conn.getresponse()
         if resp.status != 200:
             messages = {
-                401: "Renew your Dhan token in .env.",
+                401: TOKEN_REJECTED,
                 403: "Dhan denied this read.",
                 429: "Dhan rate limit reached. Wait before refreshing.",
             }
@@ -73,7 +77,7 @@ def read(method, path, payload=None):
         raise HTTPException(403, "Unlisted broker operation blocked.")
     client, token = credentials()
     if not client or not token:
-        raise HTTPException(409, "Add DHAN_CLIENT_ID and DHAN_ACCESS_TOKEN to the local .env file.")
+        raise HTTPException(409, "Offline mode. Open Account and enter your Dhan credentials, or use Chart replay offline.")
     raw = exchange(
         "api.dhan.co",
         method,

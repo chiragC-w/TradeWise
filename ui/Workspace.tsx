@@ -1,3 +1,4 @@
+import DhanCredentials, { type Connection } from "./DhanCredentials";
 import React, { useEffect, useRef, useState } from "react";
 import { money } from "./types";
 import { Grid, type GridRow as Row } from "./Grid";
@@ -85,6 +86,13 @@ function download(header: string) {
   setTimeout(() => URL.revokeObjectURL(url), 500);
 }
 function Workspace({ studio }: { studio: React.ReactNode }) {
+  const [session, setSession] = useState({ version: 0, connection: null as Connection | null });
+  return <AccountWorkspace key={session.version} studio={studio} connection={session.connection}
+    changed={connection => setSession(old => ({version: old.version + 1, connection}))} />;
+}
+function AccountWorkspace({studio, connection, changed}: {
+  studio: React.ReactNode; connection: Connection | null; changed: (next: Connection) => void;
+}) {
   const [page, setPage] = useState<Page>("Account"),
     [status, setStatus] = useState<Status>(blank),
     [ready, setReady] = useState(false);
@@ -453,6 +461,7 @@ function Workspace({ studio }: { studio: React.ReactNode }) {
           {page === "Account" && (
             <>
               <h1>Account overview</h1>
+              <DhanCredentials initial={connection} disabled={disabled} stopped={status.stopped} changed={changed} />
               <WorkspacePanels id="account">
                 <section className="card wsCard">
                   <h2>Dhan account</h2>
@@ -473,12 +482,6 @@ function Workspace({ studio }: { studio: React.ReactNode }) {
                   >
                     Refresh account
                   </button>
-                  <details>
-                    <summary>Connection settings</summary>Set DHAN_CLIENT_ID and
-                    DHAN_ACCESS_TOKEN in TradeWise’s local .env file. Find these
-                    in Dhan’s API settings. The app reads the file on request.
-                    An expired token needs renewal in Dhan.
-                  </details>
                   {status.snapshot && (
                     <>
                       <h3>Funds and margin · INR</h3>

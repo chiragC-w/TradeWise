@@ -130,6 +130,10 @@ ipcMain.handle("research", async (event, route, data) => {
       "replay",
       "backtest",
       "status",
+      "credentials-status",
+      "credentials-save",
+      "credentials-test",
+      "credentials-clear",
       "stop",
       "resume",
       "account",
@@ -154,11 +158,11 @@ ipcMain.handle("research", async (event, route, data) => {
   if (Buffer.byteLength(body) > 8 * 1024 * 1024)
     throw Error("Archive exceeds 8 MB");
   const response = await fetch(origin + "/api/" + route, {
-    method: "POST",
+    method: route === "credentials-status" ? "GET" : "POST",
     headers: { "content-type": "application/json", "x-tradewise": token },
     signal: AbortSignal.timeout(60000),
-    body,
-  });
+    body: route === "credentials-status" ? undefined : body,
+  }).catch(() => { throw Error("The local service is not responding. Close TradeWise and reopen start.cmd."); });
   const result = await response.json();
   if (!response.ok)
     throw Error(
@@ -195,9 +199,22 @@ async function launch() {
   service = spawn(python, ["-u", path.join(root, "service.py")], {
     cwd: root,
     windowsHide: true,
-    stdio: ["ignore", "pipe", "pipe"],
+    env: { ...process.env, TRADEWISE_DESKTOP_CHILD: "1" },
+    stdio: ["pipe", "pipe", "pipe"],
   });
   service.stderr.on("data", (buf) => process.stderr.write(buf));
+  service.once("exit", async () => {
+    if (closing || !win || win.isDestroyed()) return;
+    const { response } = await dialog.showMessageBox(win, {
+      type: "error",
+      message: "TradeWise lost its local service.",
+      detail: "Restart TradeWise to reconnect. Your saved credentials and reports are kept.",
+      buttons: ["Restart TradeWise", "Close"],
+      cancelId: 1,
+    });
+    if (response === 0) app.relaunch();
+    app.quit();
+  });
   const ready = await new Promise((resolve, reject) => {
     const timer = setTimeout(
       () => reject(Error("Local research service startup timed out")),
@@ -262,22 +279,25 @@ async function launch() {
     screen.on(evt, () => {
       if (overlays.size) restore();
     });
-  service.once("exit", () => {
-    if (!closing && win && !win.isDestroyed())
-      win.webContents.send("crop", {
-        error: "Research service stopped. Restart TradeWise.",
-      });
-  });
+
 }
 app
   .whenReady()
   .then(launch)
   .catch((err) => {
-    dialog.showErrorBox("TradeWise could not start", err.message);
+    dialog.showErrorBox("TradeWise could not start", "Close TradeWise and reopen start.cmd. If setup fails, check the setup window for instructions.\n\n" + err.message);
     app.quit();
   });
-app.on("before-quit", () => {
+app.on("before-quit", (event) => {
   closing = true;
   globalShortcut.unregisterAll();
-  if (service) service.kill();
+  if (!service?.pid || service.exitCode !== null || service.signalCode !== null) return;
+  event.preventDefault();
+  if (service.stdin.writableEnded) return;
+  const timer = setTimeout(() => service.kill(), 5000);
+  service.once("exit", () => {
+    clearTimeout(timer);
+    app.quit();
+  });
+  service.stdin.end();
 });

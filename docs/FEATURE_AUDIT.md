@@ -4,6 +4,7 @@ Electron, React, TypeScript and a loopback FastAPI service. Windows launch: star
 
 | Feature | Status | Findings and changes | Verification and limits |
 |---|---|---|---|
+| Dhan credential settings | Verified with fixture transport and Electron | Account saves or clears the two local settings atomically, masks the Client ID, tests a profile read on demand, and resets account views after changes. | Temporary .env tests cover replacement, unrelated settings, failed writes, expiry, authentication, redaction and STOP. Electron exercises the real form, show/hide, save, and clear. Live credentials unverified. |
 | Account, cash, holdings and positions | Partially verified | Shared account records retained | Account view, keyboard resizing and narrow layout in desktop smoke. Account read allowlist and redaction tested with fixture transport. No live account. |
 | Stop and resume | Verified locally | Stops protected reads and desktop workflows | Both desktop suites and workspace tests |
 | Symbol catalog and exchange restrictions | Partially verified | No logic change | Backend tests of dated restrictions and symbol matching. Current remote sources unverified. |
@@ -32,3 +33,17 @@ Baseline pytest: 97 passed. Final pytest: 99 passed after removing two feature-s
 | `npm.cmd run test:monitor-desktop` | Passed plan save, target, stop, first alert retention, cross-tab alert and STOP after adding the new capture helper to the staged launcher. |
 
 No dependencies added. Chart replay accepts TradeWise JSON archives. Source CSVs require preparation with synchronized option quotes and archive metadata. No screenshot-based price extraction is performed.
+
+## Dhan settings and desktop lifecycle verification
+
+| Command | Result |
+|---|---|
+| `npm.cmd run build` | Passed TypeScript and Vite. 46 modules. The existing ignored directive warning remains. |
+| `.\.venv\Scripts\ruff check src tests calculate.py` | All checks passed. |
+| `.\.venv\Scripts\python -m pytest -q` | 103 passed in 10.85 seconds, no warnings. Includes temporary settings file, profile transport and desktop pipe closure tests. |
+| `npm.cmd run test:desktop` | Passed. Native capture succeeded in an earlier run in this change. Windows denied capture in the final runs, which verified the visible error path. |
+| `npm.cmd run test:monitor-desktop` | Passed the isolated credential form and monitor workflows. Verified the Python backend PID no longer existed after Electron closed. |
+
+Account reads configuration locally on open. Save & Test writes the settings before checking Dhan, so new credentials remain saved if connectivity fails. The status endpoint returns a configured flag, masked ID and connection status. A separate explicit action tests the saved credentials. Clear empties the settings locally, including when the workspace is stopped. Saved reports and historical account records remain in their existing storage. The requested .env storage is plain text. No dependency was added.
+
+First-time installation on a clean Windows machine, a live Dhan token and interaction with the service-restart dialog remain unverified.

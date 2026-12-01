@@ -6,9 +6,11 @@ import os
 import secrets
 import socket
 import sqlite3
+import sys
 from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
+from threading import Thread
 
 import uvicorn
 from fastapi import FastAPI, Request
@@ -18,6 +20,7 @@ from fastapi.staticfiles import StaticFiles
 from . import dhan
 from .archive import Archive, example_archive
 from .costs import amount
+from .credential_settings import router as credentials_router
 from .evidence import matched
 from .monitor import router as monitor_router
 from .research import RULE, backtest, simulate
@@ -28,6 +31,7 @@ ROOT = Path(__file__).resolve().parents[2]
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 archives = {}
 token = secrets.token_urlsafe(32)
+app.include_router(credentials_router)
 app.include_router(router)
 app.include_router(monitor_router)
 
@@ -50,6 +54,8 @@ async def guard(request: Request, call_next):
                 "replay",
                 "backtest",
                 "account",
+                "credentials-save",
+                "credentials-test",
                 "catalog",
                 "history-fetch",
                 "history-csv",
@@ -218,4 +224,12 @@ def serve():
     sock.bind(("127.0.0.1", 0))
     sock.listen()
     print(json.dumps({"port": sock.getsockname()[1], "token": token}), flush=True)
-    uvicorn.Server(uvicorn.Config(app, log_level="warning", access_log=False)).run(sockets=[sock])
+    server = uvicorn.Server(uvicorn.Config(app, log_level="warning", access_log=False))
+    if os.getenv("TRADEWISE_DESKTOP_CHILD") == "1":
+        def watch_desktop():
+            # EOF arrives on normal close and when the parent process dies.
+            sys.stdin.buffer.read()
+            server.should_exit = True
+
+        Thread(target=watch_desktop, daemon=True).start()
+    server.run(sockets=[sock])

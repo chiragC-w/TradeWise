@@ -34,11 +34,17 @@ async function main() {
     fs.writeFileSync(
       path.join(stage, "service.py"),
       [
-        "import json",
+        "import json, os",
+        "from pathlib import Path",
         "from tradewise import dhan",
         "from tradewise.server import serve",
-        "dhan.credentials = lambda: ('fixture-client', 'fixture-token')",
+        "dhan.ENV_PATH = Path(__file__).with_name('.env')",
+        "dhan.ENV_PATH.write_text('DHAN_CLIENT_ID=\\nDHAN_ACCESS_TOKEN=\\n')",
+        "Path(__file__).with_name('backend.pid').write_text(str(os.getpid()))",
         "def exchange(host, method, url, headers, body, limit):",
+        "    if (host, method, url) == ('api.dhan.co', 'GET', '/v2/profile'):",
+        "        assert headers['access-token'] == 'fixture-token'",
+        "        return b'{\"dhanClientId\":\"fixture-client\"}'",
         "    assert (host, method, url) == ('api.dhan.co', 'GET', '/v2/positions')",
         "    return json.dumps([dict(exchangeSegment='NSE_FNO', securityId='123', productType='MARGIN',",
         "        tradingSymbol='SYNTHETIC UI CALL', drvOptionType='CALL', drvExpiryDate='2099-01-01',",
@@ -61,6 +67,17 @@ async function main() {
     const page = await instance.firstWindow();
     const errors = [];
     page.on("pageerror", (e) => errors.push(e.message));
+    await page.getByText("Offline mode.", { exact: false }).waitFor();
+    await page.getByLabel("Dhan User / Client ID").fill("fixture-client");
+    const tokenInput = page.getByLabel("Dhan API Access Token");
+    await tokenInput.fill("fixture-token");
+    assert.equal(await tokenInput.getAttribute("type"), "password");
+    await page.getByRole("button", {name: "Show token"}).click();
+    assert.equal(await tokenInput.getAttribute("type"), "text");
+    await page.getByRole("button", {name: "Save & Test"}).click();
+    await page.getByText("Connected. Select Refresh account", {exact: false}).waitFor();
+    assert.equal(await tokenInput.inputValue(), "");
+    assert.equal(await tokenInput.getAttribute("type"), "password");
     await page
       .getByRole("button", { name: "Trade monitor", exact: true })
       .click();
@@ -99,13 +116,23 @@ async function main() {
       .waitFor();
     await page.getByRole("button", { name: "STOP", exact: true }).click();
     await page.getByText("Workspace stopped.", { exact: false }).waitFor();
+    await page.getByRole("button", {name: "Clear", exact: true}).click();
+    await page.getByText("Offline mode.", {exact: false}).waitFor();
+    assert.ok(!fs.readFileSync(path.join(stage, ".env"), "utf8").includes("fixture-token"));
     assert.deepEqual(errors, []);
     console.log(
       "Synthetic broker desktop test passed: plan saved, target at 112, stop at 93, first alert retained, cross-tab alert and STOP.",
     );
   } finally {
     try {
-      if (instance) await instance.close();
+      if (instance) {
+        await instance.close();
+        const pidFile = path.join(stage, "backend.pid");
+        if (fs.existsSync(pidFile)) {
+          const pid = Number(fs.readFileSync(pidFile, "utf8"));
+          assert.throws(() => process.kill(pid, 0), {code: "ESRCH"}, "Backend should exit with Electron");
+        }
+      }
     } finally {
       fs.rmdirSync(envLink);
     }
