@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><title>Select a chart</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #12251a30;
+      cursor: crosshair;
+      user-select: none;
+      font:
+        16px "Segoe UI",
+        sans-serif;
+      color: white;
+      overflow: hidden;
+    }
+    p {
+      width: max-content;
+      margin: 28px auto;
+      background: #142c25;
+      padding: 12px 20px;
+      border-radius: 8px;
+      pointer-events: none;
+    }
+    #box {
+      position: fixed;
+      border: 2px solid #8effb2;
+      background: #ddffe618;
+      pointer-events: none;
+    }
+  </style>
+  <p>Drag over the chart, including its symbol and time axis. Esc cancels.</p>
+  <div id="box" hidden></div>
+  <script>
+    let start = null,
+      box = document.getElementById("box");
+    function rect(e) {
+      let x = Math.min(innerWidth, Math.max(0, e.clientX)),
+        y = Math.min(innerHeight, Math.max(0, e.clientY));
+      return {
+        x: Math.min(start.x, x),
+        y: Math.min(start.y, y),
+        width: Math.abs(start.x - x),
+        height: Math.abs(start.y - y),
+      };
+    }
+    onpointerdown = (e) => {
+      start = { x: e.clientX, y: e.clientY };
+      document.body.setPointerCapture(e.pointerId);
+    };
+    onpointermove = (e) => {
+      if (!start) return;
+      const r = rect(e);
+      box.hidden = false;
+      Object.assign(box.style, {
+        left: r.x + "px",
+        top: r.y + "px",
+        width: r.width + "px",
+        height: r.height + "px",
+      });
+    };
+    onpointerup = (e) => {
+      if (start) window.region.done(Object.fromEntries(Object.entries(rect(e)).map(([key, value]) => [key, Math.round(value)])));
+    };
+    onkeydown = (e) => {
+      if (e.key === "Escape") window.region.cancel();
+    };
+  </script>
+</html>
