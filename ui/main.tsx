@@ -601,7 +601,7 @@ function Studio() {
                   </div>
                 </section>
                 <aside className="card decision">
-                  <div className="eyebrow">PAPER DECISION</div>
+                  <div className="eyebrow">HISTORICAL PAPER SIGNAL</div>
                   <div
                     className={
                       "verdict " + (d?.signal.startsWith("BUY") ? "go" : "")
@@ -610,6 +610,7 @@ function Studio() {
                     {loading ? "Analysing chart..." : (d?.signal ?? "Analysis unavailable")}
                   </div>
                   <p className="reason">{d?.reason}</p>
+                  <small>Exploratory replay only. No independently verified positive net edge. Informational, not financial advice.</small>
                   <hr />
                   <dl>
                     <dt>Selected option</dt>
