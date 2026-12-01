@@ -1,3 +1,4 @@
+const { cropBounds } = require("./crop-bounds.cjs");
 const {
   app,
   BrowserWindow,
@@ -61,26 +62,15 @@ ipcMain.on("region-cancel", (event) => {
 ipcMain.on("region-done", (event, box) => {
   const w = BrowserWindow.fromWebContents(event.sender);
   if (!overlays.has(w)) return;
-  const bounds = w.getBounds();
-  if (
-    !box ||
-    !["x", "y", "width", "height"].every((k) => Number.isInteger(box[k])) ||
-    box.width < 24 ||
-    box.height < 24 ||
-    box.x < 0 ||
-    box.y < 0 ||
-    box.x + box.width > bounds.width ||
-    box.y + box.height > bounds.height
-  ) {
+  const display = overlays.get(w);
+  let physical;
+  try {
+    physical = cropBounds(display, w.getContentBounds(), box, screen.dipToScreenRect(w, display.bounds));
+  } catch (error) {
     restore();
-    win.webContents.send("crop", { error: "Select a chart area at least 24 by 24 pixels inside one display." });
+    win.webContents.send("crop", { error: error.message });
     return;
   }
-  const physical = screen.dipToScreenRect(w, {
-    ...box,
-    x: bounds.x + box.x,
-    y: bounds.y + box.y,
-  });
   for (const overlay of overlays.keys()) overlay.hide();
   const { x, y, width, height } = physical;
   setTimeout(
@@ -117,6 +107,16 @@ function trusted(event) {
     event.senderFrame?.url === origin + "/"
   );
 }
+ipcMain.handle("save-report", async (event, report) => {
+  if (!trusted(event)) throw Error("Unavailable operation");
+  const result = await dialog.showSaveDialog(win, {
+    defaultPath: "tradewise-paper-report.json",
+    filters: [{ name: "JSON report", extensions: ["json"] }],
+  });
+  if (result.canceled) return false;
+  await fs.promises.writeFile(result.filePath, JSON.stringify(report, null, 2), "utf8");
+  return true;
+});
 ipcMain.handle("select-chart", (event) => {
   if (trusted(event)) selectRegion();
 });

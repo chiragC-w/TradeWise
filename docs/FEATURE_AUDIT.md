@@ -9,14 +9,26 @@ Electron, React, TypeScript and a loopback FastAPI service. Windows launch: star
 | Symbol catalog and exchange restrictions | Partially verified | No logic change | Backend tests of dated restrictions and symbol matching. Current remote sources unverified. |
 | Trade monitor and exit alerts | Verified with synthetic broker | No logic change | Native monitor smoke exercised local plan, price/time checks, target, stop and cross-tab notification. No live position used. |
 | Trade history, CSV, sorting and paging | Verified locally | No logic change | Desktop CSV import and pagination; backend deduplication, partial fills, charges and account isolation tests. Remote trade history unverified. |
-| Snip and archive binding | Verified locally | Surface small and failed selections from Account. Round selection coordinates, reject empty capture and expose retry. | Native drag, rejected tiny selection, archive match/mismatch, PNG encoding fixture. Mixed-DPI monitors unverified. |
+| Snip and archive binding | Verified locally | Surface small and failed selections from Account. Round selection coordinates, reject empty capture and expose retry. | Native drag, rejected tiny selection, archive match/mismatch, PNG encoding fixture. Mocked 1x, 1.5x and 2x layouts verified exact physical edges, including negative origins and rejected overflow. Native Windows capture passed on the test desktop. Physical mixed-DPI hardware remains unverified. The matching dialog explains screenshot limitations and lets the user select loaded history or import a JSON archive. |
 | Chart replay, clock, candle interval and depth units | Verified locally | Preserve historical model signal; distinguish unavailable estimates. Reject malformed screen range types. | Service and research tests for selected interval, time, point-in-time data, whole units, bullish, bearish and neutral charts. |
 | Risk limits and backtest | Verified locally | Retained risk, liquidity and settlement gates | Edited limits, ran report, checked encrypted SQLite receipt; model, cost and property tests. |
-| Report export | Partially verified | No change | Report contents exercised; native Save As not exercised. |
+| Report export | Verified with dialog stub | Report export opens Electron Save As and surfaces success, cancellation and write failure. | Desktop smoke cancelled once, then saved to a temporary path and parsed the report. Receipt, engine fingerprint, edited budget and trades verified. Interactive OS picker appearance unverified. |
 | Paid Dhan charts, chain and historical matches | Partially verified | Live access unavailable in audit | Entitlement lock, failure cases and fixture-backed analysis in backend suite; desktop paid-lock smoke. |
 | Offline option calculator | Verified locally | No change | Synthetic CLI, model and QuantLib tests. |
 | Former risk worksheet | Removed | Removed separate UI, backend comparison, dedicated private margin route, tests and IPC | Build, route search and remaining navigation smoke. |
 
 ## Baseline and final checks
 
-Baseline pytest: 97 passed. Final pytest: 99 passed after removing two feature-specific tests and adding four. Both runs reported the Starlette TestClient deprecation. Ruff and production build passed before and after edits. Vite reported the existing ignored use-client directive in react-resizable-panels. Full desktop and monitor smoke ran on Windows. Native multi-display/DPI, live Dhan entitlements, real trading outcomes and manual screen-reader use remain unverified. The archive and native capture flow operates without Dhan credentials.
+Baseline pytest: 97 passed. Final pytest: 99 passed after removing two feature-specific tests and adding four. The baseline reported a Starlette TestClient deprecation. Tests now use the installed HTTPX ASGI transport directly. The latest pytest run reported no warnings. Ruff and production build passed before and after edits. Vite reported the existing ignored use-client directive in react-resizable-panels. Full desktop and monitor smoke ran on Windows. Native multi-display/DPI, live Dhan entitlements, real trading outcomes and manual screen-reader use remain unverified. The archive and native capture flow operates without Dhan credentials.
+
+## Follow-up verification
+
+| Command | Latest result |
+|---|---|
+| `npm.cmd run build` | Passed TypeScript and Vite, 45 modules. Existing ignored module directive warning remains. |
+| `.\.venv\Scripts\ruff check src tests calculate.py` | All checks passed. |
+| `.\.venv\Scripts\python -m pytest -q` | 99 passed in 9.48s, no warnings. |
+| `npm.cmd run test:desktop` | Passed mocked mixed-scale coordinates, native capture, mismatch guidance, archive selection and retry, plus report Save As cancellation and JSON readback. |
+| `npm.cmd run test:monitor-desktop` | Passed plan save, target, stop, first alert retention, cross-tab alert and STOP after adding the new capture helper to the staged launcher. |
+
+No dependencies added. Chart replay accepts TradeWise JSON archives. Source CSVs require preparation with synchronized option quotes and archive metadata. No screenshot-based price extraction is performed.

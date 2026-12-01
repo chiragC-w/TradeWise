@@ -22,6 +22,7 @@ function saveJson(data: unknown, filename: string) {
 const rupees = (v: string | number) => money(Number(v));
 const ist = (v: string | number) => day(String(v)) + " " + clock(String(v));
 function Results({ r }: { r: Report }) {
+  const [exportMessage, setExportMessage] = useState("");
   return (
     <section className="card results">
       <div className="sectionhead">
@@ -29,7 +30,14 @@ function Results({ r }: { r: Report }) {
           <div className="eyebrow">WALK-FORWARD RESULTS</div>
           <h2>What happened on this chart</h2>
         </div>
-        <button onClick={() => saveJson(r, "tradewise-paper-report.json")}>
+        <span role="status">{exportMessage}</span>
+        <button onClick={async () => {
+          try {
+            setExportMessage(await window.desk.saveReport(r) ? "Report saved." : "Save cancelled.");
+          } catch {
+            setExportMessage("Could not save the report. Choose a writable location and try again.");
+          }
+        }}>
           Save report
         </button>
       </div>
@@ -802,9 +810,24 @@ function Studio() {
               alt="Your locally selected chart region"
             />
             <p>
-              Import matching recorded history, then confirm the symbol,
-              exchange, interval and time range visible in your selection.
+              TradeWise cannot extract prices from a screenshot alone. Select a loaded
+              archive or import matching recorded history in TradeWise JSON format.
+              If your source is a CSV, prepare a chart archive with its candle times,
+              interval and synchronized option quotes first.
             </p>
+            <label>Loaded archive
+              <select disabled={busy} value={candidate?.id ?? ""} onChange={e => {
+                const chart = charts.find(c => c.id === e.target.value);
+                setCandidate(chart ?? null);
+                setBinding(Boolean(chart));
+                setFrom(0);
+                setTo(chart ? chart.times.length - 1 : 0);
+              }}>
+                <option value="">Choose recorded history</option>
+                {[...charts, ...(candidate && !charts.some(c => c.id === candidate.id) ? [candidate] : [])].map(c =>
+                  <option key={c.id} value={c.id}>{c.contract.venue} {c.contract.symbol} ({c.minutes} min, {day(c.times[0])}, {c.id.slice(0, 8)})</option>)}
+              </select>
+            </label>
             <button disabled={busy} onClick={() => file.current?.click()}>
               {binding ? "Replace history" : "Import matching history"}
             </button>
@@ -846,6 +869,9 @@ function Studio() {
                   {candidate.contract.venue} · {candidate.contract.symbol} ·{" "}
                   {candidate.minutes} min. A mismatch blocks this selection.
                 </small>
+                {symbol && venue && minutes && !matched && (
+                  <p role="status">Chart details do not match. Check the symbol, exchange and minutes per candle, or choose another archive.</p>
+                )}
                 {rangeFields(candidate)}
                 <button
                   className="primary"

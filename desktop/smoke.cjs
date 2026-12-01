@@ -4,7 +4,30 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 
+const { cropBounds } = require("./crop-bounds.cjs");
+
+function verifyDisplayMapping() {
+  // Primary 1x. Secondary 1.5x to the right or 2x to the left and above.
+  for (const [scaleFactor, dipX, dipY, px, py, expected] of [
+    [1, 0, 0, 0, 0, [1231, 671, 49, 49]],
+    [1.5, 1920, 100, 1920, 150, [3767, 1157, 73, 73]],
+    [2, -1280, -100, -2560, -200, [-98, 1142, 98, 98]],
+  ]) {
+    const bounds = { x: dipX, y: dipY, width: 1280, height: 720 };
+    const display = { bounds, scaleFactor };
+    const native = { x: px, y: py, width: 1280 * scaleFactor, height: 720 * scaleFactor };
+    const content = { x: dipX + 10, y: dipY + 10, width: 1270, height: 710 };
+    const box = { x: 1221, y: 661, width: 49, height: 49 };
+    const actual = cropBounds(display, content, box, native);
+    assert.deepEqual([actual.x, actual.y, actual.width, actual.height], expected);
+    assert.equal(actual.x + actual.width, px + native.width);
+    assert.equal(actual.y + actual.height, py + native.height);
+    assert.throws(() => cropBounds(display, content, {...box, width: 50}, native));
+  }
+}
+
 async function main() {
+  verifyDisplayMapping();
   const temp = fs.mkdtempSync(
     path.join(os.tmpdir(), "tradewise-desktop-test-"),
   );
@@ -190,6 +213,24 @@ async function main() {
       .getByRole("heading", { name: "What happened on this chart" })
       .waitFor();
     assert.ok(fs.existsSync(path.join(temp, "research.sqlite")));
+    const reportPath = path.join(temp, "exported-report.json");
+    await instance.evaluate(({dialog}, filePath) => {
+      let attempts = 0;
+      dialog.showSaveDialog = async (_window, options) => {
+        if (options.defaultPath !== "tradewise-paper-report.json") throw Error("Unexpected report name");
+        return ++attempts === 1 ? {canceled: true} : {canceled: false, filePath};
+      };
+    }, reportPath);
+    const save = p.getByRole("button", { name: "Save report" });
+    await save.click();
+    await p.getByText("Save cancelled.").waitFor();
+    assert.equal(fs.existsSync(reportPath), false);
+    await save.click();
+    await p.getByText("Report saved.").waitFor();
+    const exported = JSON.parse(fs.readFileSync(reportPath, "utf8"));
+    assert.ok(exported.receipt && exported.engine_sha256);
+    assert.equal(exported.config.budget.per_trade, "500");
+    assert.ok(Array.isArray(exported.trades));
     await p.getByRole("button", { name: "Return to replay" }).click();
     await p
       .locator("input[type=file]")
@@ -257,15 +298,15 @@ async function main() {
         "data:image/png;base64,",
       ),
     );
-    await p
-      .locator("input[type=file]")
-      .setInputFiles(path.join(root, "examples", "synthetic-chart.json"));
+    await p.getByText("TradeWise cannot extract prices", {exact: false}).waitFor();
+    await p.getByLabel("Loaded archive").selectOption({index: 1});
     await p.getByLabel("Symbol on screen").fill("MISMATCH");
     await p.getByLabel("Exchange", { exact: true }).selectOption("NSE");
     await p.getByLabel("Minutes per candle").fill("3");
     assert.ok(
       await p.getByRole("button", { name: "Use matched chart" }).isDisabled(),
     );
+    await p.getByText("Chart details do not match.", {exact: false}).waitFor();
     await p.getByLabel("Symbol on screen").fill("EXAMPLE INDEX");
     // Fail one replay at the service boundary, then retry against real FastAPI.
     await instance.evaluate(() => {

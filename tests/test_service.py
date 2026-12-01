@@ -2,12 +2,12 @@ import json
 import sqlite3
 from pathlib import Path
 
-from fastapi.testclient import TestClient
+from asgi_client import AppClient
 
 from tradewise.server import app, token
 from tradewise.vault import protect
 
-client = TestClient(app)
+client = AppClient(app)
 auth = {"x-tradewise": token}
 
 

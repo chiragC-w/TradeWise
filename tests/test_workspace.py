@@ -5,8 +5,8 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
+from asgi_client import AppClient
 from fastapi import HTTPException
-from fastapi.testclient import TestClient
 
 from tradewise import dhan, workspace
 from tradewise.archive import Archive
@@ -27,7 +27,7 @@ def local(tmp_path, monkeypatch):
     monkeypatch.setattr(dhan, "credentials", lambda: ("test-client", "secret-test-token"))
     monkeypatch.setattr(dhan, "exchange", lambda *a: pytest.fail("Unexpected external connection"))
     monkeypatch.setattr(workspace, "next_call", {})
-    return TestClient(app)
+    return AppClient(app)
 
 
 @pytest.mark.parametrize(

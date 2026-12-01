@@ -117,6 +117,7 @@ declare global {
   interface Window {
     desk: {
       request: <T>(route: string, data?: unknown) => Promise<T>;
+      saveReport: (report: Report) => Promise<boolean>;
       select: () => Promise<void>;
       onCrop: (fn: (c: Crop) => void) => () => void;
     };
