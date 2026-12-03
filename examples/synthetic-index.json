@@ -1,0 +1,76 @@
+{
+  "contract": {
+    "id": "EXAMPLE-NSE-INDEX-CALL-100",
+    "symbol": "EXAMPLE INDEX",
+    "venue": "NSE",
+    "exercise": "European",
+    "settlement": "cash",
+    "model": "index_forward",
+    "right": "call",
+    "strike": 100,
+    "lot_size": 10,
+    "source": "Synthetic example only. All market values, lot size, tariff and risk limits are invented.",
+    "valid_from": "2026-01-01",
+    "valid_through": "2026-01-31"
+  },
+  "as_of": "2026-01-05T10:00:00+05:30",
+  "max_age_seconds": 5,
+  "observation": {
+    "contract_id": "EXAMPLE-NSE-INDEX-CALL-100",
+    "venue": "NSE",
+    "observed_at": "2026-01-05T09:59:59+05:30",
+    "available_at": "2026-01-05T10:00:00+05:30",
+    "source": "Synthetic synchronized quote and underlying snapshot"
+  },
+  "planned_exit": "2026-01-05T12:00:00+05:30",
+  "expiry": "2026-01-30T15:30:00+05:30",
+  "forward_maturity": "2026-01-30T15:30:00+05:30",
+  "underlying": 100,
+  "rate": 0.04,
+  "dividend_yield": 0,
+  "quote": {
+    "bid": "2.40",
+    "ask": "2.60",
+    "slip": "0.05"
+  },
+  "budget": {
+    "capital": "1000",
+    "per_trade": "100",
+    "daily_remaining": "200"
+  },
+  "tariff": {
+    "venue": "NSE",
+    "source": "Synthetic fee fixture",
+    "first_day": "2026-01-01",
+    "last_day": "2026-01-31",
+    "brokerage": "1",
+    "exchange_rate": ".001",
+    "sebi_rate": ".00001",
+    "stamp_buy": ".0001",
+    "stt_sell": ".001",
+    "stt_exercise": ".001",
+    "gst": ".18",
+    "stt_quantum": "1",
+    "stamp_quantum": ".01"
+  },
+  "scenarios": [
+    {
+      "underlying": 98,
+      "iv": 0.2,
+      "elapsed_days": 0.01,
+      "exit_half_spread": 0.1
+    },
+    {
+      "underlying": 100,
+      "iv": 0.24,
+      "elapsed_days": 0.04,
+      "exit_half_spread": 0.1
+    },
+    {
+      "underlying": 102,
+      "iv": 0.23,
+      "elapsed_days": 0.08,
+      "exit_half_spread": 0.15
+    }
+  ]
+}

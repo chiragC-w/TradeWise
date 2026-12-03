@@ -1,0 +1,6 @@
+-r requirements-desktop.txt
+httpx==0.29.0
+QuantLib==1.44
+hypothesis==6.170.22
+pytest==9.2.0
+ruff==0.17.6
