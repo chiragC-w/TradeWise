@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="ui/public/tradewise-icon.png" alt="TradeWise icon" width="120" />
+</p>
+
 # TradeWise
 
 **Local-first, advisory-only desktop studio for Indian options & equity research.**
