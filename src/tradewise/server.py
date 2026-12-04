@@ -62,6 +62,8 @@ async def guard(request: Request, call_next):
                 "restrictions",
                 "paid-check",
                 "paid-chart",
+                "stock-replay",
+                "identify-stock",
                 "paid-chain",
                 "paid-matches",
                 "monitor-sync",

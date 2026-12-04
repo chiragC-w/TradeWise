@@ -344,3 +344,23 @@ def test_statement_can_supply_missing_charges_without_double_counting():
     combined = merge(first, complete)
     assert len(combined) == 3 and analyze(combined)["net"] == -19
     assert merge(combined, first) == combined
+
+def test_snip_match_requires_unique_listing(local, monkeypatch):
+    rows = {v: {"symbol": "RLT", "name": "Example Industries", "venue": v} for v in ("NSE", "BSE")}
+    monkeypatch.setattr(workspace, "catalog", rows)
+    assert workspace.identify_stock({"header": "NSE: RLT"})["match"] == rows["NSE"]
+    for header in ("RLT daily", "NSE: RLTBANK", ""):
+        assert workspace.identify_stock({"header": header})["match"] is None
+
+
+def test_stock_projection_only_uses_visible_history(monkeypatch):
+    start = datetime(2024, 1, 1, tzinfo=dhan.IST)
+    values = list(range(100, 122))
+    candles = {k: values.copy() for k in ("open", "high", "low", "close", "volume")}
+    candles["timestamp"] = [int((start + timedelta(days=i)).timestamp()) for i in range(len(values))]
+    monkeypatch.setattr(workspace, "daily_history", lambda _: (candles, "2024-01-01", "2024-02-01", {}))
+    bars = workspace.stock_replay({})["bars"]
+    assert bars[-2]["projection"] > 0
+    for k in ("open", "high", "low", "close"):
+        candles[k][-1] *= 2
+    assert workspace.stock_replay({})["bars"][:-1] == bars[:-1]

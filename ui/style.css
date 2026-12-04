@@ -680,3 +680,10 @@ dialog .crop {
 @media (max-width: 900px) {
   .credentialFields { grid-template-columns: 1fr; }
 }
+.stockLayout { display:grid; grid-template-columns:clamp(180px,18vw,260px) minmax(0,1fr); gap:16px; padding:16px; align-items:start }
+.stockSide { padding:16px; display:grid; gap:14px; overflow-wrap:anywhere }
+.stockSide label { display:grid; gap:5px }
+.stockSide input,.stockSide select { width:100%; min-width:0 }
+.stockCenter { min-width:0 }
+.stockCenter main { width:100%; margin:auto; box-sizing:border-box }
+@media(max-width:720px){.stockLayout{grid-template-columns:minmax(0,1fr)}}

@@ -1,6 +1,7 @@
 """Desktop workspace endpoints. Every broker request is constructed from typed local choices."""
 
 import math
+import re
 from datetime import UTC, date, datetime, timedelta
 from statistics import mean, median, pstdev
 from threading import Lock
@@ -142,6 +143,23 @@ def symbols(args: dict):
     }
 
 
+@router.post("/identify-stock")
+def identify_stock(args: dict):
+    active()
+    header = " " + " ".join(re.findall(r"[A-Z0-9&-]+", args["header"][:500].upper())) + " "
+    venues = {v for v in ("NSE", "BSE") if f" {v} " in header}
+    found = []
+    for row in catalog.values():
+        if venues and row["venue"] not in venues:
+            continue
+        for label in (row["symbol"], row["name"]):
+            name = " ".join(re.findall(r"[A-Z0-9&-]+", label.upper()))
+            if len(name) >= 2 and not name.isdigit() and f" {name} " in header:
+                found.append(row)
+                break
+    return {"match": found[0] if len(found) == 1 else None}
+
+
 def saved_history(rows=None, scope=None):
     key = "fills-" + (scope or dhan.scope())
     with vault() as v:
@@ -274,6 +292,15 @@ def matches(series, start, end):
 
 @router.post("/paid-chart")
 def paid_chart(args: dict):
+    candles, start, end, row = daily_history(args)
+    return matches(candles, start, end) | {
+        "symbol": row["symbol"],
+        "venue": row["venue"],
+        "source": "Dhan daily candles",
+    }
+
+
+def daily_history(args):
     active()
     row = selected(args)
     start, end = dhan.period(args["start"], args["end"])
@@ -292,11 +319,42 @@ def paid_chart(args: dict):
             "toDate": (date.fromisoformat(end) + timedelta(days=1)).isoformat(),
         },
     )
-    return matches(candles, start, end) | {
-        "symbol": row["symbol"],
-        "venue": row["venue"],
-        "source": "Dhan daily candles",
-    }
+    return candles, start, end, row
+
+
+@router.post("/stock-replay")
+def stock_replay(args: dict):
+    end = datetime.now(dhan.IST).date() - timedelta(days=1)
+    candles, start, end_date, _ = daily_history(
+        args | {"start": (end - timedelta(days=89)).isoformat(), "end": end.isoformat()}
+    )
+    keys = ("timestamp", "open", "high", "low", "close", "volume")
+    bars = []
+    previous = ""
+    for ts, o, h, low, c, vol in zip(*(candles[k] for k in keys), strict=True):
+        when = datetime.fromtimestamp(ts, dhan.IST)
+        day = when.date().isoformat()
+        if not start <= day <= end_date or day <= previous:
+            raise ValueError("Invalid Dhan session dates.")
+        if not all(math.isfinite(x) for x in (o, h, low, c, vol)) or not (
+            0 < low <= min(o, c) <= max(o, c) <= h and vol >= 0
+        ):
+            raise ValueError("Invalid Dhan candle.")
+        previous = day
+        bars.append(
+            {"time": when.isoformat(), "open": o, "high": h, "low": low, "close": c, "volume": vol}
+        )
+        if len(bars) >= 11:
+            history = {k: candles[k][: len(bars)] for k in keys}
+            summary = matches(history, start, end_date)
+            move = summary["median_move_pct"]
+            bars[-1].update(
+                cases=summary["cases"],
+                projection=c * (1 + move / 100) if move is not None else None,
+            )
+    if not bars:
+        raise ValueError("No daily history returned for this stock.")
+    return {"bars": bars}
 
 
 @router.post("/paid-chain")

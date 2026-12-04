@@ -36,7 +36,7 @@ const volumePoint = (bar: Candle) =>
         color: bar.close >= bar.open ? "#a6cfc0" : "#e4beb7",
       };
 
-export function Chart({ bars }: { bars: Candle[] }) {
+export function Chart({ bars, projection }: { bars: Candle[]; projection?: number | null }) {
   const host = useRef<HTMLDivElement>(null);
   const graph = useRef<{
     chart: IChartApi;
@@ -127,6 +127,12 @@ export function Chart({ bars }: { bars: Candle[] }) {
     }
     previous.current = bars;
   }, [bars]);
+  useLayoutEffect(() => {
+    const series = graph.current?.price;
+    if (!series || projection == null) return;
+    const line = series.createPriceLine({price: projection, color: "#7953a4", lineStyle: 2, title: "Next session"});
+    return () => series.removePriceLine(line);
+  }, [projection]);
   function zoom(factor: number) {
     const scale = graph.current?.chart.timeScale();
     const range = scale?.getVisibleLogicalRange();

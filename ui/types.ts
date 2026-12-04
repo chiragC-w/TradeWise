@@ -108,6 +108,7 @@ export interface Report {
   config: unknown;
 }
 export interface Crop {
+  header?: string;
   url?: string;
   width?: number;
   height?: number;

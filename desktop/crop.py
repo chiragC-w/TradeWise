@@ -1,8 +1,10 @@
 """Capture only the selected bounding box and pipe the preview directly to Electron."""
 
+import asyncio
 import base64
 import ctypes
 import io
+import json
 import sys
 from ctypes import wintypes
 
@@ -10,8 +12,12 @@ from PIL import ImageGrab
 
 
 class MonitorInfo(ctypes.Structure):
-    _fields_ = [("size", wintypes.DWORD), ("monitor", wintypes.RECT),
-                ("work", wintypes.RECT), ("flags", wintypes.DWORD)]
+    _fields_ = [
+        ("size", wintypes.DWORD),
+        ("monitor", wintypes.RECT),
+        ("work", wintypes.RECT),
+        ("flags", wintypes.DWORD),
+    ]
 
 
 def monitor_bbox(box):
@@ -42,6 +48,22 @@ def encode_preview(crop):
     return base64.b64encode(buf.getvalue()).decode("ascii")
 
 
+async def chart_header(image):
+    from winrt.windows.graphics.imaging import BitmapPixelFormat, SoftwareBitmap
+    from winrt.windows.media.ocr import OcrEngine
+
+    engine = OcrEngine.try_create_from_user_profile_languages()
+    if not engine:
+        return ""
+    header = image.crop((0, 0, image.width, min(150, image.height)))
+    header.thumbnail((OcrEngine.max_image_dimension, 150))
+    bitmap = SoftwareBitmap.create_copy_from_buffer(
+        header.convert("L").tobytes(), BitmapPixelFormat.GRAY8, *header.size
+    )
+    result = await engine.recognize_async(bitmap)
+    return result.text[:500]
+
+
 if __name__ == "__main__":
     # Set the capturing thread explicitly even if a manifest fixed process awareness.
     if not ctypes.windll.user32.SetThreadDpiAwarenessContext(ctypes.c_void_p(-4)):
@@ -51,4 +73,10 @@ if __name__ == "__main__":
         crop = ImageGrab.grab(bbox=monitor_bbox(tuple(map(int, sys.argv[1:]))), all_screens=True)
     except OSError:
         sys.exit(2)
-    sys.stdout.write(encode_preview(crop))
+    try:
+        header = asyncio.run(chart_header(crop))
+    except (ImportError, OSError, RuntimeError, ValueError):
+        header = ""
+    sys.stdout.write(
+        json.dumps({"url": "data:image/png;base64," + encode_preview(crop), "header": header})
+    )

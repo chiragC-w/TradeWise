@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { WorkspacePanels } from "./WorkspacePanels";
 import { Grid } from "./Grid";
+import { OfflineReplayActive } from "./StockReplay";
 import Workspace from "./Workspace";
 import { Header, Replay, Report, Crop, clock, day, num, money } from "./types";
 import "./style.css";
@@ -182,6 +183,9 @@ const budgetFields = [
 
 const emptyBars: Replay["bars"] = [];
 function Studio() {
+  const offline = React.useContext(OfflineReplayActive);
+  const offlineRef = useRef(offline);
+  offlineRef.current = offline;
   const [charts, setCharts] = useState<Header[]>([]),
     [h, setH] = useState<Header | null>(null),
     [a, setA] = useState(0),
@@ -245,6 +249,12 @@ function Studio() {
     setReplay(null);
     setErr("");
   }
+  useEffect(() => {
+    if (!offline) {
+      setPlay(false);
+      setPanel(null);
+    }
+  }, [offline]);
   function remember(x: Header) {
     setCharts((old) => [...old.filter((v) => v.id !== x.id), x]);
   }
@@ -265,6 +275,7 @@ function Studio() {
       })
       .catch(error);
     const unsub = window.desk.onCrop((c) => {
+      if (!offlineRef.current) return;
       console.info({ event: "capture_complete", success: Boolean(c.url), width: c.width, height: c.height });
       if (c.error || !c.url) {
         setErr(c.error || "The capture was empty. Select the chart again.");

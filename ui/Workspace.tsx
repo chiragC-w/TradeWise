@@ -1,3 +1,4 @@
+import { StockReplay } from "./StockReplay";
 import DhanCredentials, { type Connection } from "./DhanCredentials";
 import React, { useEffect, useRef, useState } from "react";
 import { money } from "./types";
@@ -447,7 +448,7 @@ function AccountWorkspace({studio, connection, changed}: {
         </p>
       )}
       {ready && !status.stopped && (
-        <div hidden={page !== "Chart replay"}>{studio}</div>
+        <div hidden={page !== "Chart replay"}><StockReplay studio={studio} visible={page === "Chart replay"} /></div>
       )}
       {ready && !status.stopped && (
         <TradeMonitor

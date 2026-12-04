@@ -166,7 +166,7 @@ def instruments():
             stocks[key] = {
                 "venue": venue,
                 "id": key[1],
-                "symbol": row["SYMBOL_NAME"],
+                "symbol": row.get("UNDERLYING_SYMBOL") or row["SYMBOL_NAME"],
                 "name": row["DISPLAY_NAME"],
                 "kind": kind,
             }

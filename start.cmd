@@ -4,7 +4,7 @@ pushd "%~dp0" || goto setup_error
 if not exist ".venv\Scripts\python.exe" (
     python -m venv .venv || goto setup_error
 )
-.venv\Scripts\python.exe -c "import fastapi,uvicorn,purged_kfold_validation,PIL,dotenv" >nul 2>&1
+.venv\Scripts\python.exe -c "import fastapi,uvicorn,purged_kfold_validation,PIL,dotenv,winrt.windows.media.ocr" >nul 2>&1
 if errorlevel 1 (
     .venv\Scripts\python.exe -m pip install -r requirements-desktop.txt || goto setup_error
 )

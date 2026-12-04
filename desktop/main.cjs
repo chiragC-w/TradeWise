@@ -93,7 +93,7 @@ ipcMain.on("region-done", (event, box) => {
                         ? "Windows screen capture unavailable. Select the chart from an unlocked interactive desktop."
                         : "Capture failed. Select the chart again.",
                   }
-                : { url: "data:image/png;base64," + png, width, height },
+                : { ...JSON.parse(png), width, height },
             );
         },
       ),
@@ -139,6 +139,8 @@ ipcMain.handle("research", async (event, route, data) => {
       "account",
       "catalog",
       "symbols",
+      "identify-stock",
+      "stock-replay",
       "history",
       "history-csv",
       "history-fetch",
